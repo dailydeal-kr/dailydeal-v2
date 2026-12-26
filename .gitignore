@@ -1,0 +1,16 @@
+# 비밀값·로컬 전용 파일 — 절대 커밋하지 않는다
+.env
+.env.*
+worker/wrangler.toml
+wrangler.toml
+data-inbox/
+out/
+*.bak
+*.local
+
+# 개인 경로/로그
+*.private.*
+logs/
+node_modules/
+.DS_Store
+Thumbs.db
