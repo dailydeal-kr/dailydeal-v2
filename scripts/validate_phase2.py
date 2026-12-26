@@ -232,7 +232,7 @@ def validate_js() -> None:
 def validate_sensitive() -> None:
     patterns = {
         "이메일": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
-        "휴대폰 번호": re.compile(r"01[0-9][-\s.]?\d{3,4}[-\s.]?\d{4}"),
+        "휴대폰 번호": re.compile(r"(?<!\d)01[0-9][-\s.]?\d{3,4}[-\s.]?\d{4}(?!\d)"),
         "주민등록번호 형태": re.compile(r"\b\d{6}[-\s]?[1-4]\d{6}\b"),
         "JWT(eyJ…)": re.compile(r"eyJ[A-Za-z0-9_-]{10,}"),
         # 실명·핸들 패턴은 이 파일에 원문이 남지 않도록 조각을 이어 붙인다(자기 검사 오탐 방지).
