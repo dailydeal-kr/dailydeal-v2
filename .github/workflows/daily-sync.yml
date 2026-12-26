@@ -1,133 +1,98 @@
-# 오늘의 득템 — 매일 자동 갱신 GitHub Actions 예시
-# 사용법: 이 파일을 저장소의 .github/workflows/daily-sync.yml 로 복사한 뒤
-#         저장소 Settings > Secrets and variables > Actions 에 아래 시크릿을 등록한다.
-#         (값은 절대 이 파일에 쓰지 않는다 — 참조만 한다)
+# 오늘의 득템 — 하루 두 번 자동 실행 (GitHub Actions → Cloudflare Pages Git 배포)
 #
-# 필요한 시크릿:
-#   SUPABASE_URL                 Supabase 프로젝트 URL
-#   SUPABASE_ANON_KEY            공개 anon 키 (헬스체크/keepalive 용)
-#   SUPABASE_SERVICE_ROLE_KEY    서버 적재용 service role 키 (GitHub Secrets 에만)
-#   ALERT_WEBHOOK_URL            (선택) 실패 알림 웹훅 (Slack/Discord 등)
-#   CLOUDFLARE_DEPLOY_HOOK_URL   (선택) 정적 사이트 재배포 훅 (catalog.json 갱신 후)
+# 구성: Cloudflare Pages `dailydeal-v2` ↔ GitHub `dailydeal-kr/dailydeal-v2` Git 연동.
+#       main 브랜치에 푸시가 들어오면 Cloudflare Pages 가 `public/` 폴더를 그대로 배포한다.
+#       (Framework preset None · Build command 없음 · Build output directory `public`)
 #
-# 무신사 자동 크롤링·우회는 이 워크플로에 넣지 않는다(약관·robots). 이 워크플로는
-#   · 수동 검증 임포터로 넘어온 확인 결과를 Supabase 에 적재하고,
-#   · Supabase 주 1회 이상 keepalive(무료 플랜 7일 비활성 일시정지 방지),
-#   · 실패 시 이슈/웹훅으로 알린다.
-# 3단계에서는 scripts/run_daily_sync.py(선정·중복제거·diff·snapshot 저장)가 이 흐름에 추가된다.
+# 실행 시각 (GitHub Actions cron 은 UTC 기준, KST = UTC+9):
+#   - cron '0 18 * * *'   → 매일 03:00 KST
+#   - cron '30 11 * * *'  → 매일 20:30 KST
+#
+# 이 워크플로가 하는 일:
+#   1) 배포 재트리거: main 에 커밋을 하나 만들어 푸시 → Cloudflare Pages 자동 재배포.
+#   2) 배포 후 공개 화면(https://dailydeal-v2.pages.dev/) HTTP 200·제목 확인.
+#   3) 실패 시 GitHub 이슈로 알림.
+#
+# 아직 하지 않는 일 (미구현):
+#   - 상품 수집·catalog.json 자동 갱신 스크립트는 아직 없다. (scripts/ 에는 시드·검증·수동 임포터만 있음)
+#   - 무신사 자동 크롤링은 넣지 않는다: 서버 IP 는 차단(403)되며 우회하지 않는다(약관·robots).
+#   - Supabase 는 사용하지 않는다(가입 중단). 시크릿 등록 필요 없음.
+#   - 수집기가 생기면 1) 앞에 "catalog.json 갱신 → 변경 시 커밋" 스텝을 추가하면 같은 흐름으로 배포된다.
 
 name: dailydeal-daily-sync
 
 on:
   schedule:
-    # GitHub Actions cron 은 UTC 기준이다 (KST = UTC+9).
-    - cron: '0 18 * * *'     # 매일 03:00 KST — 정기 자동 갱신 (작업지시서 14절)
-    - cron: '30 11 * * *'    # 매일 20:30 KST — 구매 인기 수집 (저녁 시간대: 1단계 실측 20:45에 1,000명+ 9개)
-    - cron: '0 0 * * 3'      # 매주 수요일 09:00 KST — Supabase keepalive
+    - cron: '0 18 * * *'    # 매일 03:00 KST
+    - cron: '30 11 * * *'   # 매일 20:30 KST
   workflow_dispatch:
-    inputs:
-      mode:
-        description: '실행 모드 (full / popular / keepalive)'
-        required: false
-        default: 'full'
-        type: choice
-        options: [full, popular, keepalive]
 
 permissions:
-  contents: read
-  issues: write        # 실패 알림 이슈 생성용
+  contents: write   # 재배포 트리거용 커밋 푸시
+  issues: write     # 실패 알림 이슈 생성
 
 concurrency:
   group: dailydeal-sync
   cancel-in-progress: false
 
+env:
+  TZ: Asia/Seoul
+  SITE_URL: https://dailydeal-v2.pages.dev/
+
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
-      CLOUDFLARE_DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}
-      TZ: Asia/Seoul
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          ref: main
 
-      # ── 1) Supabase keepalive (주 1회 스케줄 또는 수동 keepalive 모드) ──────────
-      - name: Supabase keepalive
-        if: github.event.schedule == '0 0 * * 3' || github.event.inputs.mode == 'keepalive'
+      - name: 자동 수집 미구현 안내
+        run: |
+          echo "상품 자동 수집 스크립트는 아직 미구현입니다."
+          echo "이번 실행은 Cloudflare Pages 재배포 트리거와 공개 화면 상태 확인만 수행합니다."
+          echo "실행 시각(KST): $(date '+%Y-%m-%d %H:%M:%S %Z')"
+
+      # ── 1) 배포 재트리거 ────────────────────────────────────────────────────
+      # main 에 푸시가 생기면 Cloudflare Pages 가 public/ 를 다시 배포한다.
+      - name: Trigger Cloudflare Pages rebuild
         run: |
           set -euo pipefail
-          test -n "$SUPABASE_URL"
-          code=$(curl -sS -o /dev/null -w '%{http_code}' \
-            "$SUPABASE_URL/rest/v1/v_public_catalog?select=id&limit=1" \
-            -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY")
-          echo "Supabase keepalive HTTP $code"
-          test "$code" = "200"
+          git config user.name "dailydeal-kr"
+          git config user.email "dailydeal-kr@users.noreply.github.com"
+          git commit --allow-empty -m "chore(sync): 자동 재배포 트리거 $(date -u +'%Y-%m-%dT%H:%MZ')"
+          git push origin HEAD:main
 
-      # ── 2) 수동 검증 결과 반영 (사람이 브라우저에서 확인한 파일만) ────────────
-      #     예: data-inbox/manual-verified.json (운영자·검수 결과를 커밋하거나 아티팩트로 전달)
-      #     파일이 없으면 건너뛴다(가짜 데이터 생성 금지).
-      - name: Apply manual verified results
-        if: github.event.schedule != '0 0 * * 3' && github.event.inputs.mode != 'keepalive'
-        run: |
-          set -euo pipefail
-          INBOX="data-inbox/manual-verified.json"
-          if [ ! -f "$INBOX" ]; then
-            echo "검증 결과 파일이 없어 이번 실행에서는 반영할 수동 검증 건이 없습니다."
-            exit 0
-          fi
-          python3 scripts/collect_adapters/manual_verified_importer.py \
-            --input "$INBOX" \
-            --base public/data/catalog.json \
-            --out out/manual-verified.normalized.json --sql
-          echo "TODO(3단계): 정규화 결과를 Supabase(products/variants/price_history/run_item_diffs/daily_snapshots)에 적재"
-
-      # ── 3) 3단계 자동 선정·갱신 (예시 — 이 단계에서는 미구현) ────────────────
-      # - name: Daily selection & upsert
-      #   run: python3 scripts/run_daily_sync.py --mode "${{ github.event.inputs.mode || 'full' }}"
-
-      # ── 4) 공개 화면 헬스체크 (배포 후) ──────────────────────────────────────
+      # ── 2) 공개 화면 상태 확인 ──────────────────────────────────────────────
       - name: Public health check
-        if: github.event.schedule != '0 0 * * 3' && github.event.inputs.mode != 'keepalive'
         run: |
           set -euo pipefail
-          if [ -n "${SITE_URL:-https://dailydeal.kro.kr}" ]; then
-            curl -fsS --max-time 15 "https://dailydeal.kro.kr/api/health" || echo "health check 실패(배포 전이면 정상)"
-          fi
+          for i in $(seq 1 12); do
+            body=$(curl -fsS --max-time 15 -L "$SITE_URL" || true)
+            if printf '%s' "$body" | grep -q "오늘의 득템"; then
+              echo "공개 화면 정상 (HTTP 200, 제목 확인, 시도 $i)"
+              exit 0
+            fi
+            echo "아직 반영 전… 10초 후 재확인 ($i/12)"
+            sleep 10
+          done
+          echo "공개 화면 확인 실패: $SITE_URL" >&2
+          exit 1
 
-      # ── 5) 정적 사이트 재배포 훅(선택) ────────────────────────────────────────
-      - name: Trigger Pages deploy hook
-        if: success() && env.CLOUDFLARE_DEPLOY_HOOK_URL != '' && github.event.schedule != '0 0 * * 3'
-        run: curl -fsS -X POST "$CLOUDFLARE_DEPLOY_HOOK_URL"
-
-      # ── 6) 실패 알림 ─────────────────────────────────────────────────────────
+      # ── 3) 실패 알림 ────────────────────────────────────────────────────────
       - name: Notify failure (issue)
         if: failure()
         uses: actions/github-script@v7
         with:
           script: |
-            const title = `[오늘의 득템] 자동 갱신 실패 ${new Date().toISOString()}`;
+            const title = `[오늘의 득템] 자동 동기화 실패 ${new Date().toISOString()}`;
             const body = [
-              '자동 갱신 작업이 실패했습니다. 마지막 정상 데이터는 보존되며, 공개 화면에는 stale 배너가 표시됩니다.',
+              '자동 동기화(재배포 트리거·상태 확인)가 실패했습니다.',
               '',
               `- 실행: ${context.runId} (${context.eventName} / ${context.ref})`,
               `- 로그: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
-              '- 확인: collection_runs.error_summary, 공개 화면 /api/health'
+              `- 확인: ${process.env.SITE_URL || 'https://dailydeal-v2.pages.dev/'}`
             ].join('\n');
             await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, body });
-
-      - name: Notify failure (webhook, optional)
-        if: failure() && env.ALERT_WEBHOOK_URL != ''
-        run: |
-          curl -sS -X POST -H 'Content-Type: application/json' \
-            -d "{\"text\":\"[오늘의 득템] 자동 갱신 실패 — Actions 로그를 확인하세요 (run ${GITHUB_RUN_ID})\"}" \
-            "$ALERT_WEBHOOK_URL" || true
