@@ -1,0 +1,71 @@
+[PASS] catalog.items 52개 게시 — 52개
+[PASS] 그룹 건수 ultra 30 / popular 0 / ranking 20 / conditional 2 — [30, 0, 20, 2]
+[PASS] 그룹 item_ids 합 == items 수, 중복 ID 0
+[PASS] 구매 인기 상품 0개(08:14 실측) · 빈 상태 안내 존재
+[PASS] 상태 분포: 재고 검증 30(당일 7·전일 23) + 미확인 22 — conditional/unverified_pending/conditional_only/today=2; ranking_under_50k/unverified_pending/verified/today=20; ultra_deal/verified_available/verified/previous_day=19; ultra_deal/verified_available/verified/today=1; ultra_deal/verified_limited/verified/previous_day=4; ultra_deal/verified_limited/verified/today=6
+[PASS] 랭킹 20개: 5만원 이하·가격 검증·재고 unverified_pending·실제 순위/가격 일치 — ranks 5,6,15,18,22,30,31,32,33,41,49,51,56,59,60,62,72,77,79,82
+[PASS] 랭킹 20개 모두 1,000명 이상 보는 중 0명(전원 <1000)
+[PASS] 조건부 2개(7861581·7861580): conditional_only·조건부가 990·일반가 15,900·초특가와 분리
+[PASS] 조건부 이벤트 기간/조건 기록(12-03~12-31, 조기종료)
+[PASS] 당일 옵션창 검증 7개: 정확한 확인 시각(08:39~08:53)·스크린샷 파일 존재·verified 상태 — 2670700@08:39, 4446080@08:53, 2653653@08:43, 5568780@08:44, 2098793@08:44, 1643829@08:43, 1451636@08:47
+[PASS] 당일 7개 상태: 5568780 verified_available, 나머지 6 verified_limited
+[PASS] 전일(12-25) 확인 23개: 후보 28 - 당일 재검증 5, 확인 시각 2026-12-25 표기
+[PASS] 1451636 재입고 확인 규칙: is_restock_confirmed=false · restock_review_required=true
+[PASS] 모든 게시 상품: 가격·확인 시각 정합성(verified는 확인 시각 필수, 미확인 상태엔 확인 시각 없음)
+[PASS] 제외(미확인 차단) 3건 기록
+[PASS] 랭킹 건너뛴 비상품(무신사머니 상품권) 2건 기록
+[PASS] 샘플/가짜 표기 상품 0건 — []
+[PASS] 모든 상품 groups 1개·is_visible·source_url 존재
+[PASS] 메타 run_status=partial · 사유·미확인 수 기록
+[PASS] 이미지 라이선스 상태: 52개 모두 승인 전(permission_required/unverified), approved 0
+[PASS] 제휴 링크 승인 전 미적용(모든 상품 affiliate_status=none, affiliate_url=null)
+[PASS] schema.sql PostgreSQL 파서(pglast) 구문 검사 — 125 statements · AlterTableStmt=14, CommentStmt=22, CreateExtensionStmt=1, CreateFunctionStmt=7, CreatePolicyStmt=4, CreateStmt=14, CreateTrigStmt=8, DoStmt=1, DropStmt=12, GrantStmt=16, IndexStmt=24, ViewStmt=2
+[PASS] 테이블 products + RLS 활성
+[PASS] 테이블 product_variants + RLS 활성
+[PASS] 테이블 price_history + RLS 활성
+[PASS] 테이블 collection_runs + RLS 활성
+[PASS] 테이블 run_item_diffs + RLS 활성
+[PASS] 테이블 daily_snapshots + RLS 활성
+[PASS] 테이블 blocked_products + RLS 활성
+[PASS] 테이블 affiliate_links + RLS 활성
+[PASS] 테이블 site_settings + RLS 활성
+[PASS] 테이블 product_likes + RLS 활성
+[PASS] 테이블 outbound_click_events + RLS 활성
+[PASS] 테이블 ad_campaigns + RLS 활성
+[PASS] 테이블 analytics_daily_summary + RLS 활성
+[PASS] 테이블 admin_audit_logs + RLS 활성
+[PASS] products 필수 컬럼 존재 — 31개 확인
+[PASS] products (source_type, external_id) UNIQUE
+[PASS] stock_check_status 7개 값 체크 제약
+[PASS] price_check_status 4개 값 체크 제약
+[PASS] run_item_diffs 10개 diff_type
+[PASS] 뷰 v_public_catalog / v_public_settings
+[PASS] RPC 3종(api_toggle_like·api_my_likes·api_record_click) + 권한 회수/부여
+[PASS] 트리거(updated_at·찜 수 동기화·금지 상품 반영)
+[PASS] is_admin() app_metadata.role 검사
+[PASS] IP 원문 컬럼 없음(outbound_click_events)
+[PASS] 괄호 균형
+[PASS] 문장 종료 세미콜론 수 — 167개
+       node: v20.18.1
+[PASS] node --check public/app.js — 문법 오류 0
+[PASS] node --check public/admin/admin.js — 문법 오류 0
+[PASS] node --check worker/index.js — 문법 오류 0
+[PASS] public·worker·scripts 민감 정보(이메일·전화·주민번호·JWT·실명) 0건
+[PASS] 문서(ARCHITECTURE·DEPLOYMENT·VALIDATION) 민감 정보 0건
+[PASS] public HTML 에 실제 비밀값 패턴 없음(Bearer/sk-/service_role 값/SUPABASE_URL 값)
+[PASS] public 코드에 Supabase 실제 키 하드코딩 없음
+[PASS] index.html 로컬 자산 경로 존재 — 2개 확인
+[PASS] admin/index.html 로컬 자산 경로 존재 — 3개 확인
+[PASS] index.html SEO: canonical https://dailydeal.kro.kr/ · og:* · twitter:*
+[PASS] index.html 필수 UI: 로고·태그라인·3그룹·조건부·필터·모달·제휴 안내
+[PASS] index.html 필터 옵션: 가격 6단계·할인 3단계·정렬 9종·상태 4종·성별·카테고리·사이즈
+[PASS] styles.css 반응형 4열/3열/2열 그리드 정의
+[PASS] admin 와이어프레임: 데모 표시·비활성 로그인 슬롯·11개 탭
+[PASS] admin.js 기능: 백업 내보내기(JSON/CSV)·UTM 생성·금지 ID·제휴 링크·미확인 검수·설정
+[PASS] app.js 기능: 찜 localStorage·Worker 어댑터·9종 정렬·미확인/조건부 배지·대체 SVG·모달
+[PASS] app.js 금지 표현(전환율·판매량 단정) 없음 — '전환율'은 부정 문맥에만
+[PASS] robots.txt: Allow / · Disallow /admin/ · Sitemap URL
+[PASS] sitemap.xml: 홈 URL·lastmod 2026-12-26
+
+===== SUMMARY =====
+checks: 67 · PASS 67 · FAIL 0
