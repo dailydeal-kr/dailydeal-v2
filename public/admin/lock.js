@@ -62,7 +62,7 @@
 
     function unlock() {
       markUnlockedInSession();
-      applyLockState(false);
+      applyLockState(true);
       if (main) { main.removeAttribute('inert'); main.removeAttribute('aria-hidden'); }
       input.value = '';
       showMsg('');
