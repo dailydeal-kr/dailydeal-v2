@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관리자 — 오늘의 득템</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="admin.css">
+<script src="admin.js" defer></script>
+</head>
+<body class="admin">
+<header class="admin-header">
+  <div class="admin-wrap admin-header-row">
+    <div class="admin-title">
+      <span class="admin-logo">오늘의 득템</span>
+      <span class="admin-badge">관리자 (와이어프레임)</span>
+    </div>
+    <div class="admin-auth" id="auth-box">
+      <span class="auth-state" id="auth-state">로컬 데모 모드 · Supabase Auth 미연결</span>
+      <form class="auth-form" id="auth-form" aria-label="관리자 로그인 (연결 전 비활성)">
+        <input type="text" id="auth-id" placeholder="관리자 계정 ID (연결 후 입력)" disabled aria-label="관리자 계정 ID">
+        <button type="submit" class="btn" disabled title="Supabase Auth 연결 후 활성화">로그인</button>
+      </form>
+    </div>
+  </div>
+  <nav class="admin-tabs" id="admin-tabs" aria-label="관리자 메뉴">
+    <button type="button" class="tab is-active" data-tab="dashboard">대시보드</button>
+    <button type="button" class="tab" data-tab="products">상품 관리</button>
+    <button type="button" class="tab" data-tab="review">미확인 검수 큐</button>
+    <button type="button" class="tab" data-tab="changes">품절·가격 변경</button>
+    <button type="button" class="tab" data-tab="excluded">제외·금지 ID</button>
+    <button type="button" class="tab" data-tab="affiliate">제휴 링크</button>
+    <button type="button" class="tab" data-tab="ads">광고·UTM</button>
+    <button type="button" class="tab" data-tab="stats">방문자 통계</button>
+    <button type="button" class="tab" data-tab="settings">운영 설정</button>
+    <button type="button" class="tab" data-tab="backup">백업·내보내기</button>
+    <button type="button" class="tab" data-tab="history">운영 이력</button>
+  </nav>
+</header>
+
+<main class="admin-wrap admin-main">
+  <div class="demo-banner" role="note">
+    <strong>로컬 와이어프레임입니다.</strong> 실제 로그인·DB 저장은 연결되지 않았고, 아래 편집은 화면 메모리에서만 유지됩니다(새로고침 시 초기화).
+    Supabase Auth(<code>app_metadata.role = admin</code>) 연결 후 <code>public.is_admin()</code> RLS 정책으로 관리자만 읽고 쓸 수 있습니다.
+    <span class="demo-banner-note" id="data-stamp"></span>
+  </div>
+
+  <section class="panel" data-panel="dashboard">
+    <h2>대시보드</h2>
+    <div class="kpi-grid" id="kpi-grid"></div>
+    <div class="two-col">
+      <div class="box">
+        <h3>마지막 갱신 상태</h3>
+        <div id="run-status-box"></div>
+      </div>
+      <div class="box">
+        <h3>갱신 실패·미확인 요약</h3>
+        <div id="run-alert-box"></div>
+      </div>
+    </div>
+    <div class="box">
+      <h3>그룹별 현황</h3>
+      <table class="table" id="group-table"></table>
+    </div>
+    <div class="box action-box">
+      <h3>즉시 작업</h3>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-run-now">즉시 상품 갱신 실행 (설계 슬롯)</button>
+        <button type="button" class="btn" data-goto="review">미확인 검수 큐 열기</button>
+        <button type="button" class="btn" data-goto="affiliate">제휴 링크 관리</button>
+        <button type="button" class="btn" id="btn-export-json-quick">JSON 백업 내보내기</button>
+      </div>
+      <p class="hint">‘즉시 상품 갱신 실행’은 배포 후 GitHub Actions <code>workflow_dispatch</code>를 호출하는 자리에 연결됩니다. 지금은 기록만 남습니다.</p>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="products" hidden>
+    <h2>상품 관리</h2>
+    <div class="toolbar">
+      <select id="pf-group" aria-label="그룹 필터">
+        <option value="">전체 그룹</option>
+        <option value="ultra_deal">초특가 상품</option>
+        <option value="purchase_popular">구매 인기 상품</option>
+        <option value="ranking_under_50k">5만원 이하 랭킹</option>
+        <option value="conditional">조건부 할인</option>
+      </select>
+      <select id="pf-status" aria-label="재고 상태 필터">
+        <option value="">전체 재고 상태</option>
+        <option value="verified_available">verified_available</option>
+        <option value="verified_limited">verified_limited</option>
+        <option value="unverified_pending">unverified_pending</option>
+      </select>
+      <input type="search" id="pf-query" placeholder="브랜드·상품명 검색" aria-label="상품 검색">
+      <button type="button" class="btn btn-primary" id="btn-add-product">상품 직접 등록</button>
+    </div>
+    <form class="inline-form" id="add-product-form" hidden>
+      <h3>상품 직접 등록 (수동 검증 입력)</h3>
+      <div class="form-grid">
+        <label>판매처<select id="ap-source"><option value="musinsa">무신사</option><option value="coupang_api">쿠팡 파트너스</option><option value="naver">네이버쇼핑</option><option value="official_brand">브랜드 공식몰</option><option value="manual">수동</option></select></label>
+        <label>상품 ID (필수)<input type="text" id="ap-ext" placeholder="예: 2670700" maxlength="30"></label>
+        <label>브랜드<input type="text" id="ap-brand" maxlength="40"></label>
+        <label>상품명<input type="text" id="ap-name" maxlength="120"></label>
+        <label>정상가<input type="number" id="ap-normal" min="0" step="10"></label>
+        <label>판매가<input type="number" id="ap-sale" min="0" step="10"></label>
+        <label>성별<select id="ap-gender"><option value="unknown">미확인</option><option value="men">남성</option><option value="women">여성</option><option value="unisex">공용</option></select></label>
+        <label>카테고리<select id="ap-cat"><option value="unknown">미확인</option><option value="clothing">의류</option><option value="shoes">신발</option><option value="bag">가방</option><option value="accessories">잡화</option></select></label>
+        <label>재고 확인 상태<select id="ap-stock"><option value="unverified_pending">unverified_pending (미확인)</option><option value="verified_available">verified_available</option><option value="verified_limited">verified_limited</option></select></label>
+        <label>확인 시각 (KST)<input type="text" id="ap-checked" placeholder="예: 2026-12-26 10:00"></label>
+      </div>
+      <p class="hint">가격·재고를 실제로 확인한 시각만 입력하세요. 확인되지 않은 값은 비워 두면 ‘미확인’으로 저장됩니다(진짜 값만 저장).</p>
+      <div class="btn-row">
+        <button type="submit" class="btn btn-primary">등록 (데모: 메모리에만 추가)</button>
+        <button type="button" class="btn" id="btn-add-cancel">취소</button>
+      </div>
+    </form>
+    <div class="table-scroll">
+      <table class="table" id="product-table"></table>
+    </div>
+    <p class="hint" id="product-table-count"></p>
+  </section>
+
+  <section class="panel" data-panel="review" hidden>
+    <h2>재고 미확인 검수 큐</h2>
+    <p class="hint">옵션창을 열지 못했거나(미확인) 접근이 차단된 상품입니다. ‘구매 가능’으로 단정하지 않으며, 브라우저 옵션창에서 확인한 결과를 수동 검증으로 반영해야 합니다.</p>
+    <div class="table-scroll">
+      <table class="table" id="review-table"></table>
+    </div>
+    <h3>후보에서 제외된 미확인 상품</h3>
+    <div class="table-scroll">
+      <table class="table" id="excluded-table"></table>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="changes" hidden>
+    <h2>품절·가격 변경 확인</h2>
+    <p class="hint">수집 실행(run_item_diffs)에서 감지되는 변경 유형: new · kept · price_down · price_up · sold_out_hidden · ended_hidden · criteria_removed · restocked · price_unverified · stock_unverified. 아직 실제 수집 실행 이력이 없어 아래는 비어 있습니다.</p>
+    <div class="table-scroll"><table class="table" id="changes-table"></table></div>
+    <div class="box">
+      <h3>변경 유형 안내</h3>
+      <ul class="plain-list" id="diff-type-list"></ul>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="excluded" hidden>
+    <h2>제외 상품 · 금지 상품 ID 관리</h2>
+    <div class="box">
+      <h3>금지 상품 ID 추가</h3>
+      <form class="inline-form" id="blocked-form">
+        <div class="form-grid">
+          <label>상품 ID<input type="text" id="block-id" placeholder="예: 1234567" maxlength="30"></label>
+          <label>사유<input type="text" id="block-reason" placeholder="예: 품절 확인, 판매 종료, 이미지 사용 거부" maxlength="120"></label>
+        </div>
+        <div class="btn-row"><button type="submit" class="btn btn-primary">금지 목록에 추가 (데모)</button></div>
+      </form>
+      <div class="table-scroll"><table class="table" id="blocked-table"></table></div>
+    </div>
+    <div class="box">
+      <h3>제외 사유별 상품</h3>
+      <div class="table-scroll"><table class="table" id="exclude-reason-table"></table></div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="affiliate" hidden>
+    <h2>제휴 링크 관리</h2>
+    <p class="hint">일반 상품 URL과 제휴 수익이 발생하는 링크를 구분해 관리합니다. 제휴 승인 전에는 <code>affiliate_status = none</code>으로 두고 일반 URL만 연결합니다. 승인되면 상품별로 링크를 입력하세요(홈페이지 전체 수정 불필요).</p>
+    <div class="table-scroll"><table class="table" id="affiliate-table"></table></div>
+    <div class="box">
+      <h3>제휴 대가성 문구 (하단 노출)</h3>
+      <textarea id="affiliate-disclosure-input" rows="3"></textarea>
+      <div class="btn-row"><button type="button" class="btn" id="btn-save-disclosure">문구 임시 저장 (데모)</button></div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="ads" hidden>
+    <h2>광고 · UTM 관리</h2>
+    <div class="box">
+      <h3>채널별 UTM 추적 링크 생성</h3>
+      <form class="inline-form" id="utm-form">
+        <div class="form-grid">
+          <label>채널<select id="utm-channel"></select></label>
+          <label>캠페인 이름<input type="text" id="utm-campaign" placeholder="예: 1226_겨울패딩" maxlength="40"></label>
+          <label>상품 ID (선택 — 상품별 공유 링크)<input type="text" id="utm-product" placeholder="비우면 홈페이지 링크" maxlength="30"></label>
+        </div>
+        <div class="btn-row"><button type="submit" class="btn btn-primary">링크 생성</button></div>
+      </form>
+      <p class="utm-result" id="utm-result">–</p>
+    </div>
+    <div class="box">
+      <h3>광고 캠페인 기록</h3>
+      <p class="hint">광고비·노출·클릭·제휴 수익은 실제 확인된 숫자만 입력합니다. 확인되지 않은 구매 건수·매출은 추정해 적지 않습니다. CTR = 클릭 ÷ 노출, CPC = 광고비 ÷ 클릭, 순수익 = 제휴 수익 − 광고비.</p>
+      <form class="inline-form" id="campaign-form">
+        <div class="form-grid">
+          <label>채널<select id="camp-channel"></select></label>
+          <label>캠페인명<input type="text" id="camp-name" maxlength="60"></label>
+          <label>집행일<input type="date" id="camp-date"></label>
+          <label>광고비(원)<input type="number" id="camp-spend" min="0" step="100"></label>
+          <label>노출 수<input type="number" id="camp-impr" min="0"></label>
+          <label>클릭 수<input type="number" id="camp-clicks" min="0"></label>
+          <label>홈페이지 방문 수<input type="number" id="camp-visits" min="0"></label>
+          <label>무신사 이동 수<input type="number" id="camp-out" min="0"></label>
+          <label>제휴 수익(원)<input type="number" id="camp-rev" min="0" step="100"></label>
+        </div>
+        <div class="btn-row"><button type="submit" class="btn btn-primary">캠페인 추가 (데모)</button></div>
+      </form>
+      <div class="table-scroll"><table class="table" id="campaign-table"></table></div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="stats" hidden>
+    <h2>방문자 · 광고 효과 통계</h2>
+    <p class="hint">배포·Worker 연결 후 집계됩니다. 아직 수집된 방문·클릭 이벤트가 없어 0건·미집계로 표시합니다.</p>
+    <div class="kpi-grid" id="stats-kpi"></div>
+    <div class="two-col">
+      <div class="box"><h3>유입 채널</h3><div class="table-scroll"><table class="table" id="channel-table"></table></div></div>
+      <div class="box"><h3>상품 클릭·찜 TOP</h3><div class="table-scroll"><table class="table" id="top-table"></table></div></div>
+    </div>
+    <div class="box"><h3>일별 요약(analytics_daily_summary)</h3><div class="table-scroll"><table class="table" id="daily-table"></table></div></div>
+  </section>
+
+  <section class="panel" data-panel="settings" hidden>
+    <h2>운영 설정</h2>
+    <form class="inline-form" id="settings-form">
+      <div class="form-grid">
+        <label>초특가 목표 최소 개수<input type="number" id="s-ultra-min" min="0" max="100"></label>
+        <label>초특가 목표 최대 개수<input type="number" id="s-ultra-max" min="1" max="100"></label>
+        <label>우선 할인율 기준(%)<input type="number" id="s-disc-priority" min="0" max="100"></label>
+        <label>우대 가격 상한(원)<input type="number" id="s-price-priority" min="0" step="1000"></label>
+        <label>하트 우대 기준<input type="number" id="s-heart-min" min="0" step="100"></label>
+        <label>별점 우대 기준<input type="number" id="s-rating-min" min="0" max="5" step="0.1"></label>
+        <label>구매 인기 '보는 중' 최소 인원<input type="number" id="s-viewers-min" min="0" step="100"></label>
+        <label>구매 인기 목표 최대 개수<input type="number" id="s-popular-max" min="0" max="50"></label>
+        <label>5만원 이하 랭킹 가격 상한(원)<input type="number" id="s-rank-max" min="0" step="10000"></label>
+        <label>5만원 이하 랭킹 목표 개수<input type="number" id="s-rank-target" min="1" max="50"></label>
+        <label>자동 갱신 시각 (KST)<input type="time" id="s-primary-time"></label>
+        <label>구매 인기 수집 시각 (KST)<input type="time" id="s-popular-time"></label>
+        <label>운영 보고 시각 (KST)<input type="time" id="s-report-time"></label>
+        <label>stale 기준(일)<input type="number" id="s-stale-days" min="1" max="14"></label>
+      </div>
+      <div class="btn-row">
+        <button type="submit" class="btn btn-primary">설정 저장 (데모)</button>
+        <button type="button" class="btn" id="btn-settings-reload">catalog.json 값으로 되돌리기</button>
+      </div>
+      <p class="hint">실제 저장 위치: Supabase <code>site_settings</code> 테이블(key → jsonb). 자동 갱신 시각은 GitHub Actions cron(UTC)과 함께 맞춰야 합니다(03:00 KST = 전날 18:00 UTC, 20:30 KST = 11:30 UTC).</p>
+    </form>
+    <div class="box">
+      <h3>이미지 표시 모드</h3>
+      <p>현재: <code id="img-mode-text">placeholder_until_approved</code> — <code>image_license_status = approved</code>가 확인된 상품만 실제 이미지를 게시합니다.</p>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="backup" hidden>
+    <h2>백업 · 복구 · 내보내기</h2>
+    <div class="box">
+      <h3>즉시 내보내기</h3>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btn-export-json">상품 JSON 내보내기</button>
+        <button type="button" class="btn" id="btn-export-csv">상품 CSV 내보내기</button>
+        <button type="button" class="btn" id="btn-export-settings">설정 JSON 내보내기</button>
+      </div>
+      <p class="hint">배포 후에는 같은 버튼이 Supabase에서 직접 조회합니다. 정기 백업은 GitHub Actions의 <code>pg_dump</code> 또는 Supabase 대시보드 백업을 사용합니다(Free 플랜은 자동 백업 없음 → 별도 보관 필수).</p>
+    </div>
+    <div class="box">
+      <h3>복구 절차 (배포 후)</h3>
+      <ol class="plain-list">
+        <li>내보낸 JSON/CSV는 <code>site_settings</code>·<code>products</code>·<code>product_variants</code> 시드 형식입니다.</li>
+        <li>산출물은 운영자만 보관하는 비공개 저장소 또는 로컬 폴더에 둡니다(공개 저장소에 백업 데이터 커밋 금지).</li>
+        <li>복구 시 <code>scripts/build_seed.py</code> 또는 수동 검증 임포터로 다시 적재하고, <code>collection_runs</code>에 복구 실행을 기록합니다.</li>
+      </ol>
+    </div>
+    <div class="box">
+      <h3>마지막 작업 이력</h3>
+      <div class="table-scroll"><table class="table" id="backup-log-table"></table></div>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="history" hidden>
+    <h2>운영 이력 (admin_audit_logs)</h2>
+    <p class="hint">관리자 작업·수집 실행·설정 변경 기록이 남는 자리입니다. 지금은 이 화면에서 한 데모 동작만 기록합니다.</p>
+    <div class="table-scroll"><table class="table" id="history-table"></table></div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
