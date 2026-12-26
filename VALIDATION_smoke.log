@@ -1,0 +1,36 @@
+PASS public: 초특가 카드 30 — 30
+PASS public: 구매 인기 카드 0 + 빈 상태 안내
+PASS public: 랭킹 카드 20 — 20
+PASS public: 조건부 카드 2
+PASS public: 전체 카드 52 — 52
+PASS public: 상태 배너(부분 갱신·재고 미확인 22개)
+PASS public: 미확인 배지 개수(카드 안 badge-unk) >= 22 — 22
+PASS public: 가격 미표시 → 미확인 처리(랭킹 카드 정상가 미확인 문구)
+PASS public: 하트·별점 미확인 표시 존재
+PASS public: 조건부 그룹 이벤트 조건 박스
+PASS public: 제외 후보 3건 목록 — 3
+PASS public: 대체 이미지 SVG 사용(승인 전)
+PASS public: 이미지 라이선스 배지(승인 필요/미확인)
+PASS public: 필터 성별=여성 → 3개 — 3
+PASS public: 필터 구매 가능 → 30개 — 30
+PASS public: 필터 재고 미확인 → 22개 — 22
+PASS public: 필터 15,000원 이하 → 개수 계산 검증 — 5
+PASS public: 정렬 할인율순 첫 카드 = 1451636(92%) — musinsa-1451636
+PASS public: 정렬 낮은 가격순 첫 카드 = 1451636(8,320원)
+PASS public: 정렬 랭킹순 첫 카드 랭킹 3위 5568780
+PASS public: 찜 클릭 → localStorage 저장 & aria-pressed — ["musinsa-2670700"]
+PASS public: 필터 찜한 상품 → 1개 — 1
+PASS public: 이미지 미리보기 켜면 image_url 상품만 실제 URL 참조 — 29/29
+PASS public: 렌더 중 JS 오류 0
+PASS admin: 대시보드 KPI 6개 — 6
+PASS admin: 상품 관리 표 52행 — 52
+PASS admin: 미확인 검수 큐 22행 + 제외 후보 3행 — 22/3
+PASS admin: 제휴 링크 표 52행 + 상태 select
+PASS admin: UTM 링크 생성 — https://dailydeal.kro.kr/share/2670700?utm_source=daangn&utm_medium=paid_social&utm_campaign=1226_%EA%B2%A8%EC%9A%B8%ED%8C%A8%EB%94%A9
+PASS admin: 캠페인 계산(CTR 5.00% · CPC 200원 · 수익 미확인 시 순수익 –)
+PASS admin: 설정 폼 초기값(catalog.json)
+PASS admin: 금지 ID 추가
+PASS admin: 운영 이력 기록(작업 이력 >= 3) — 4
+PASS admin: 렌더 중 JS 오류 0
+
+SMOKE TOTAL 34 PASS 34 FAIL 0
