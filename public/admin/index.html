@@ -7,9 +7,26 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="../styles.css">
 <link rel="stylesheet" href="admin.css">
+<script src="lock.js"></script>
 <script src="admin.js" defer></script>
 </head>
 <body class="admin">
+<div class="admin-lock" id="admin-lock" role="dialog" aria-modal="true" aria-labelledby="admin-lock-title">
+  <div class="admin-lock-card">
+    <div class="admin-lock-brand">오늘의 득템</div>
+    <h1 class="admin-lock-title" id="admin-lock-title">관리자 화면</h1>
+    <p class="admin-lock-desc">관리자 비밀번호를 입력해 주세요.</p>
+    <form class="admin-lock-form" id="admin-lock-form" autocomplete="off" novalidate>
+      <label class="admin-lock-label" for="admin-lock-input">비밀번호</label>
+      <input class="admin-lock-input" type="password" id="admin-lock-input" name="admin_lock_code" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="숫자 비밀번호" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <p class="admin-lock-msg" id="admin-lock-msg" role="alert" aria-live="assertive"></p>
+      <button type="submit" class="btn btn-primary admin-lock-btn">확인</button>
+    </form>
+    <p class="admin-lock-note">간편 잠금 화면 (정적 페이지 · 개인정보/결제키 없음)</p>
+  </div>
+</div>
+
+<div id="admin-content">
 <header class="admin-header">
   <div class="admin-wrap admin-header-row">
     <div class="admin-title">
@@ -280,6 +297,7 @@
     <div class="table-scroll"><table class="table" id="history-table"></table></div>
   </section>
 </main>
+</div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
