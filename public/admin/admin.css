@@ -74,3 +74,24 @@ body.admin { background: #f1f3f7; padding-bottom: 40px; }
 .status-line .dot.fail { background: #ef4444; }
 .utm-result { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #0f172a; color: #e2e8f0; padding: 8px 10px; border-radius: 8px; word-break: break-all; margin: 6px 0 0; }
 .box textarea { width: 100%; font-family: inherit; line-height: 1.5; }
+
+/* ---------- 관리자 간편 잠금 화면 (lock.js) ---------- */
+.admin-lock { display: none; }
+html.admin-locked .admin-lock {
+  display: flex; position: fixed; inset: 0; z-index: 100;
+  align-items: center; justify-content: center; padding: 20px;
+  background: radial-gradient(1200px 600px at 50% -10%, #1e293b 0%, #0f172a 60%);
+}
+html.admin-locked #admin-content { display: none; }
+html.admin-locked #toast { display: none; }
+.admin-lock-card { width: min(360px, 100%); background: #fff; border-radius: 20px; padding: 30px 26px 22px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); text-align: center; }
+.admin-lock-brand { font-size: 13px; font-weight: 800; letter-spacing: .02em; color: #6d28d9; }
+.admin-lock-title { margin: 6px 0 4px; font-size: 22px; font-weight: 800; color: #15161a; letter-spacing: -.02em; }
+.admin-lock-desc { margin: 0 0 18px; font-size: 13px; color: #6b707a; }
+.admin-lock-form { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.admin-lock-label { font-size: 12px; font-weight: 700; color: #4b4f58; }
+.admin-lock-input { width: 100%; height: 50px; padding: 0 14px; border: 1px solid #d7dae1; border-radius: 12px; font-size: 20px; font-weight: 700; letter-spacing: .35em; text-align: center; color: #15161a; background: #f8f9fb; outline: none; }
+.admin-lock-input:focus { border-color: #0f172a; background: #fff; }
+.admin-lock-msg { margin: 0; min-height: 18px; font-size: 12.5px; font-weight: 600; color: #dc2626; text-align: center; }
+.admin-lock-btn { width: 100%; height: 46px; font-size: 15px; border-radius: 12px; }
+.admin-lock-note { margin: 18px 0 0; font-size: 10.5px; color: #9aa0aa; letter-spacing: -.01em; }
